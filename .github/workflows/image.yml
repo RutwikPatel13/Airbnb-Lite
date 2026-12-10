@@ -1,0 +1,44 @@
+# Builds the image the home server (macmini) runs and pushes it to ghcr.io.
+# The server never builds: ~/sites/auto-update.sh pulls `latest` from here.
+
+name: Build image
+
+on:
+  push:
+    branches: [main]
+  # Lets a build be started by hand, to rebuild without a new commit.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    # The macmini is an Intel Mac mini, so a plain x86 runner builds natively.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      # The built-in token can push to this repository's own package, so there
+      # is no long-lived registry secret to store or rotate.
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          # `latest` is what the server pulls by default. The commit tag is the
+          # rollback: point ROOMRESERVE_TAG at the last good commit.
+          tags: |
+            ghcr.io/rutwikpatel13/roomreserve:latest
+            ghcr.io/rutwikpatel13/roomreserve:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
