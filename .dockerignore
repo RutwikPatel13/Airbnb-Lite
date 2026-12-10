@@ -1,0 +1,16 @@
+# Keeps secrets and local clutter out of the image (COPY . . takes everything).
+.env
+.env.*
+!.env.example
+.git
+.github
+venv/
+.venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+brag-output/
+tests/
+render.yaml
